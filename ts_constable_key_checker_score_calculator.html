@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TS Constable Key Checker & Score Calculator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: {
+              50: '#f0f4f8',
+              100: '#d9e2ec',
+              200: '#bcccdc',
+              600: '#2b4c7e',
+              700: '#1e3a5f',
+              800: '#162b47',
+              900: '#0f1d33',
+              950: '#091221',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #f4f6fa; color: #0f172a; }
+    .palette-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .palette-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .palette-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .palette-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .opt-card { transition: all 0.15s ease; }
+    .opt-card:hover:not(:disabled) { border-color: #1e3a5f; background-color: #f8fafc; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Top Header -->
+  <header id="app-header" class="hidden sticky top-0 z-30 bg-navy-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-amber-400 text-navy-950 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">TS Constable Key Checker</h1>
+          <p class="text-[11px] text-navy-200 hidden sm:block">+1 Correct &nbsp;•&nbsp; −0.2 Wrong (5 wrong = −1) &nbsp;•&nbsp; 200 Questions</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="header-series-badge" class="hidden px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-semibold"></span>
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-navy-800 text-xs">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-navy-200"></i>
+          <span id="header-username" class="font-medium max-w-[120px] truncate"></span>
+        </div>
+        <button id="btn-switch-series" class="hidden px-2.5 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Series</span>
+        </button>
+        <button id="btn-open-import" class="hidden px-2.5 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Import Key</span>
+        </button>
+        <button id="btn-logout" class="px-2.5 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col">
+
+    <!-- ==================== VIEW 1: AUTH (SIGN IN / CREATE ACCOUNT) ==================== -->
+    <section id="view-auth" class="flex-1 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800">
+      <div class="w-full max-w-md fade-in">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-400 text-navy-950 shadow-lg mb-3">
+            <i data-lucide="shield-check" class="w-8 h-8"></i>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">TS Constable Key Checker</h1>
+          <p class="text-sm text-navy-200 mt-1.5">Verify your answers, read explanations, and calculate your exact score.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200/80">
+          <!-- Tabs -->
+          <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+            <button id="tab-signin" type="button" class="py-3.5 text-sm font-semibold border-b-2 border-navy-700 text-navy-900 bg-white transition">Sign In</button>
+            <button id="tab-signup" type="button" class="py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">Create Account</button>
+          </div>
+
+          <form id="auth-form" class="p-6 sm:p-7 space-y-4">
+            <div>
+              <label for="auth-username" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Username</label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="auth-username" type="text" required autocomplete="username" placeholder="Enter your username"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 focus:border-navy-600" />
+              </div>
+            </div>
+
+            <div>
+              <label for="auth-password" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Password</label>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="auth-password" type="password" required autocomplete="current-password" placeholder="Enter your password"
+                  class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 focus:border-navy-600" />
+                <button type="button" id="toggle-password" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" aria-label="Toggle password visibility">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="confirm-password-wrap" class="hidden">
+              <label for="auth-password-confirm" class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Confirm Password</label>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="auth-password-confirm" type="password" autocomplete="new-password" placeholder="Re-enter your password"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 focus:border-navy-600" />
+              </div>
+            </div>
+
+            <p id="auth-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+            <button id="auth-submit" type="submit" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <span id="auth-submit-text">Sign In</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+
+            <div class="pt-2 text-center">
+              <p class="text-[11px] text-slate-500">Accounts are saved locally in your browser so you can return to your saved progress anytime.</p>
+            </div>
+          </form>
+        </div>
+
+        <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-white/10 border border-white/10 px-2 py-2.5">
+            <div class="text-amber-300 font-bold text-sm">200</div>
+            <div class="text-[11px] text-navy-200">Questions</div>
+          </div>
+          <div class="rounded-xl bg-white/10 border border-white/10 px-2 py-2.5">
+            <div class="text-emerald-300 font-bold text-sm">+1.0</div>
+            <div class="text-[11px] text-navy-200">Per Correct</div>
+          </div>
+          <div class="rounded-xl bg-white/10 border border-white/10 px-2 py-2.5">
+            <div class="text-rose-300 font-bold text-sm">−0.2</div>
+            <div class="text-[11px] text-navy-200">Per Wrong</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SERIES SELECTION ==================== -->
+    <section id="view-series" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 fade-in">
+      <div class="text-center mb-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-navy-100 text-navy-800 text-xs font-semibold mb-3">
+          <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+          TS Constable Prelims / Written Exam
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Select Your Question Paper Series</h2>
+        <p class="text-sm text-slate-600 mt-1.5 max-w-xl mx-auto">Choose the booklet series you received. Series C is ready now; Series A, B, and D will be added next.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Series A -->
+        <button data-series="A" class="series-card group text-left bg-white rounded-2xl border-2 border-slate-200 p-6 opacity-75 hover:border-slate-300 transition flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 font-extrabold text-xl flex items-center justify-center">A</div>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Coming Soon</span>
+            </div>
+            <h3 class="font-bold text-slate-800 text-lg">Series A</h3>
+            <p class="text-xs text-slate-500 mt-1">200 Questions • Pending upload</p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 text-xs font-medium text-slate-400 flex items-center gap-1">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Not available yet
+          </div>
+        </button>
+
+        <!-- Series B -->
+        <button data-series="B" class="series-card group text-left bg-white rounded-2xl border-2 border-slate-200 p-6 opacity-75 hover:border-slate-300 transition flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 font-extrabold text-xl flex items-center justify-center">B</div>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Coming Soon</span>
+            </div>
+            <h3 class="font-bold text-slate-800 text-lg">Series B</h3>
+            <p class="text-xs text-slate-500 mt-1">200 Questions • Pending upload</p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 text-xs font-medium text-slate-400 flex items-center gap-1">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Not available yet
+          </div>
+        </button>
+
+        <!-- Series C (Active) -->
+        <button data-series="C" class="series-card group text-left bg-white rounded-2xl border-2 border-navy-700 p-6 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-20 h-20 bg-amber-400/15 rounded-bl-full pointer-events-none"></div>
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-navy-900 text-amber-400 font-extrabold text-xl flex items-center justify-center shadow-sm">C</div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-semibold flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active
+              </span>
+            </div>
+            <h3 class="font-bold text-navy-950 text-lg">Series C</h3>
+            <p id="series-c-meta" class="text-xs text-slate-600 mt-1">200 Questions • +1 / −0.2 marks</p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 text-xs font-semibold text-navy-800 flex items-center justify-between">
+            <span>Open Key Checker</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+          </div>
+        </button>
+
+        <!-- Series D -->
+        <button data-series="D" class="series-card group text-left bg-white rounded-2xl border-2 border-slate-200 p-6 opacity-75 hover:border-slate-300 transition flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 font-extrabold text-xl flex items-center justify-center">D</div>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Coming Soon</span>
+            </div>
+            <h3 class="font-bold text-slate-800 text-lg">Series D</h3>
+            <p class="text-xs text-slate-500 mt-1">200 Questions • Pending upload</p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 text-xs font-medium text-slate-400 flex items-center gap-1">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Not available yet
+          </div>
+        </button>
+      </div>
+
+      <!-- Marking Rules Card -->
+      <div class="mt-8 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <i data-lucide="calculator" class="w-4 h-4 text-navy-700"></i>
+          Scoring Formula
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <div class="font-semibold text-slate-500">Total Questions</div>
+            <div class="text-lg font-extrabold text-slate-900 mt-0.5">200</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+            <div class="font-semibold text-emerald-700">Correct Answer</div>
+            <div class="text-lg font-extrabold text-emerald-700 mt-0.5">+1.0 mark</div>
+          </div>
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-3">
+            <div class="font-semibold text-rose-700">Wrong Answer</div>
+            <div class="text-lg font-extrabold text-rose-700 mt-0.5">−0.2 marks</div>
+            <div class="text-[11px] text-rose-600">5 wrong = −1.0 mark</div>
+          </div>
+          <div class="rounded-xl bg-navy-50 border border-navy-200 p-3">
+            <div class="font-semibold text-navy-700">Grand Total</div>
+            <div class="text-sm font-bold text-navy-900 mt-1">(Correct × 1) − (Wrong × 0.2)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info Banner about Series C source file -->
+      <div id="demo-notice-series" class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5 text-xs text-amber-900">
+          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+          <div>
+            <strong>Demo Mode Loaded:</strong> Series C currently includes 10 sample practice questions plus 190 ready-to-fill slots (total 200). Use <strong>Import Key</strong> anytime to load your real 200 C-series questions, answers, and explanations from JSON or CSV.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: EXAM / KEY CHECKER (SERIES C) ==================== -->
+    <section id="view-checker" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 fade-in">
+      <!-- Top Control Strip -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center bg-slate-100 rounded-xl p-1 text-xs font-semibold">
+            <button id="mode-single" class="px-3 py-1.5 rounded-lg bg-white text-navy-900 shadow-sm transition">One by One</button>
+            <button id="mode-list" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">All 200 List</button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-600">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold">Answered: <span id="stat-answered">0</span>/200</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Correct: <span id="stat-correct">0</span></span>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">Wrong: <span id="stat-wrong">0</span></span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="px-3 py-1.5 rounded-xl bg-navy-900 text-white text-xs font-bold">
+            Live Score: <span id="stat-live-score" class="text-amber-300">0.0</span> / 200
+          </div>
+          <button id="btn-reset-answers" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Reset</button>
+          <button id="btn-verify-all" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+            <i data-lucide="check-check" class="w-4 h-4"></i>
+            Verify All & Show Total
+          </button>
+        </div>
+      </div>
+
+      <!-- Demo Mode Subtle Notice -->
+      <div id="demo-banner-checker" class="mb-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-2">
+        <span class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+          <span>Q1–Q10 are real sample questions with explanations. Q11–Q200 are placeholder slots ready for your Series C paper (click <strong>Import Key</strong> in the header to load JSON/CSV).</span>
+        </span>
+      </div>
+
+      <!-- Single Question Mode -->
+      <div id="single-mode-wrap" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Question Card -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-1 rounded-lg bg-navy-900 text-white text-xs font-bold">Q <span id="q-number">1</span> / 200</span>
+              <span id="q-section" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-semibold">General Studies</span>
+              <span id="q-demo-tag" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold uppercase tracking-wide">Placeholder</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] font-semibold">
+              <span class="text-emerald-700">+1</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-rose-700">−0.2</span>
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-6">
+            <p id="q-text" class="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed mb-5"></p>
+
+            <div id="q-options" class="space-y-3"></div>
+
+            <!-- Explanation Box (shown after verifying) -->
+            <div id="q-explanation-box" class="hidden mt-5 rounded-xl border p-4 fade-in">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span id="q-result-badge" class="text-xs font-bold flex items-center gap-1.5"></span>
+                <span id="q-marks-badge" class="text-xs font-extrabold px-2 py-0.5 rounded-full"></span>
+              </div>
+              <p class="text-xs font-semibold text-slate-700 mb-1">Correct Answer: <span id="q-correct-letter" class="text-emerald-700"></span></p>
+              <p id="q-explanation-text" class="text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Question Footer Actions -->
+          <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="btn-clear-opt" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Clear</button>
+              <button id="btn-mark-review" class="px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800 transition flex items-center gap-1">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                <span id="mark-review-label">Mark Review</span>
+              </button>
+              <button id="btn-check-one" class="px-3.5 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                Verify Answer
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="btn-prev" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Prev
+              </button>
+              <button id="btn-next" class="px-4 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition flex items-center gap-1">
+                Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 200 Question Palette -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 lg:sticky lg:top-20">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Question Palette (1–200)</h3>
+            <span id="palette-progress-pct" class="text-xs font-bold text-navy-700">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+            <div id="palette-progress-bar" class="h-full bg-navy-700 transition-all duration-200" style="width: 0%"></div>
+          </div>
+
+          <!-- Filter pills -->
+          <div class="flex flex-wrap gap-1.5 mb-3 text-[11px] font-semibold">
+            <button data-pfilter="all" class="pfilter-btn px-2.5 py-1 rounded-full bg-navy-900 text-white">All</button>
+            <button data-pfilter="answered" class="pfilter-btn px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Answered</button>
+            <button data-pfilter="unanswered" class="pfilter-btn px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Unanswered</button>
+            <button data-pfilter="review" class="pfilter-btn px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Review</button>
+            <button data-pfilter="correct" class="pfilter-btn px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Correct</button>
+            <button data-pfilter="wrong" class="pfilter-btn px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Wrong</button>
+          </div>
+
+          <!-- Grid -->
+          <div id="palette-grid" class="palette-scroll grid grid-cols-8 sm:grid-cols-10 lg:grid-cols-8 gap-1.5 max-h-[340px] overflow-y-auto pr-1"></div>
+
+          <!-- Legend -->
+          <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11px] text-slate-600">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300"></span> Unanswered</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-600"></span> Answered</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600"></span> Verified Correct</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-600"></span> Verified Wrong</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span> Marked Review</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- List Mode (All 200) -->
+      <div id="list-mode-wrap" class="hidden space-y-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="list-search" type="text" placeholder="Search question number or text..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-600" />
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <button id="list-range-prev" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">Prev 25</button>
+            <span id="list-range-label" class="font-semibold text-slate-700 min-w-[85px] text-center">Q1 – Q25</span>
+            <button id="list-range-next" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">Next 25</button>
+          </div>
+        </div>
+        <div id="list-items-container" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: RESULTS & GRAND TOTAL ==================== -->
+    <section id="view-results" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 fade-in">
+      <!-- Grand Total Hero -->
+      <div class="bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 rounded-2xl p-6 sm:p-8 text-white shadow-xl mb-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-semibold border border-amber-400/30 mb-3">
+              <i data-lucide="award" class="w-3.5 h-3.5"></i>
+              Series C • Score Summary
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Your Grand Total</h2>
+            <p class="text-sm text-navy-200 mt-1">Formula: (Correct × 1.0) − (Wrong × 0.2) &nbsp;|&nbsp; Unattempted = 0</p>
+          </div>
+          <div class="bg-white/10 border border-white/20 rounded-2xl px-6 py-4 text-center min-w-[200px]">
+            <div class="text-xs uppercase tracking-wider text-navy-200 font-semibold">Grand Total</div>
+            <div id="res-grand-total" class="text-4xl sm:text-5xl font-extrabold text-amber-300 mt-1">0.0</div>
+            <div class="text-xs text-navy-200 mt-1">out of 200 marks</div>
+          </div>
+        </div>
+
+        <!-- Stacked Breakdown Bar -->
+        <div class="mt-6">
+          <div class="h-3.5 w-full rounded-full bg-white/15 overflow-hidden flex">
+            <div id="bar-correct" class="h-full bg-emerald-400 transition-all duration-500" style="width:0%"></div>
+            <div id="bar-wrong" class="h-full bg-rose-400 transition-all duration-500" style="width:0%"></div>
+            <div id="bar-unattempted" class="h-full bg-slate-400/50 transition-all duration-500" style="width:100%"></div>
+          </div>
+          <div class="flex flex-wrap gap-4 mt-2 text-xs text-navy-100">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Correct (<span id="bar-correct-lbl">0</span>)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> Wrong (<span id="bar-wrong-lbl">0</span>)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400/70"></span> Unattempted (<span id="bar-unattempted-lbl">200</span>)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Total Questions</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">200</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Attempted: <span id="res-attempted" class="font-semibold">0</span></div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-emerald-700">Correct Answers</div>
+          <div id="res-correct" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
+          <div class="text-[11px] text-emerald-700 mt-0.5">Marks: +<span id="res-pos-marks">0.0</span></div>
+        </div>
+        <div class="bg-rose-50 rounded-2xl border border-rose-200 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-rose-700">Wrong Answers</div>
+          <div id="res-wrong" class="text-2xl font-extrabold text-rose-700 mt-1">0</div>
+          <div class="text-[11px] text-rose-700 mt-0.5">Penalty: −<span id="res-neg-marks">0.0</span></div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-slate-600">Unattempted</div>
+          <div id="res-unattempted" class="text-2xl font-extrabold text-slate-700 mt-1">200</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Marks: 0.0</div>
+        </div>
+        <div class="bg-blue-50 rounded-2xl border border-blue-200 p-4 shadow-sm col-span-2 lg:col-span-1">
+          <div class="text-xs font-semibold text-blue-700">Accuracy</div>
+          <div id="res-accuracy" class="text-2xl font-extrabold text-blue-700 mt-1">0%</div>
+          <div class="text-[11px] text-blue-700 mt-0.5">of attempted</div>
+        </div>
+      </div>
+
+      <!-- Calculation Breakdown -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="text-sm text-slate-700 font-medium">
+          <span class="font-bold text-slate-900">Exact Calculation:</span>
+          <span class="ml-2 font-mono text-xs sm:text-sm bg-slate-100 px-3 py-1.5 rounded-lg inline-block mt-1 sm:mt-0" id="res-formula-text">(0 × 1.0) − (0 × 0.2) = 0.0</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-back-checker" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Edit Answers</button>
+          <button id="btn-retake" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition">Start Fresh</button>
+        </div>
+      </div>
+
+      <!-- Review & Explanations -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-bold text-slate-900 text-base">Answer Key Verification & Explanations</h3>
+          <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+            <button data-rfilter="all" class="rfilter-btn px-3 py-1.5 rounded-full bg-navy-900 text-white">All (200)</button>
+            <button data-rfilter="correct" class="rfilter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Correct</button>
+            <button data-rfilter="wrong" class="rfilter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Wrong</button>
+            <button data-rfilter="unattempted" class="rfilter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">Unattempted</button>
+          </div>
+        </div>
+        <div id="results-review-list" class="divide-y divide-slate-100 max-h-[680px] overflow-y-auto palette-scroll"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: IMPORT QUESTIONS / KEY ==================== -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Import Series C Questions & Answer Key</h3>
+          <p class="text-xs text-slate-500">Upload or paste JSON / CSV to replace the demo questions (up to 200).</p>
+        </div>
+        <button id="btn-close-import" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="file-up" class="w-4 h-4"></i>
+            Choose JSON or CSV File
+            <input id="import-file-input" type="file" accept=".json,.csv" class="hidden" />
+          </label>
+          <button id="btn-download-template" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Download CSV Template
+          </button>
+          <button id="btn-restore-demo" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            Restore Demo Data
+          </button>
+        </div>
+
+        <div>
+          <label for="import-textarea" class="block text-xs font-semibold text-slate-600 mb-1.5">Or paste JSON array here</label>
+          <textarea id="import-textarea" rows="8" placeholder='[
+  {
+    "id": 1,
+    "section": "General Studies",
+    "question": "Your question text...",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "answer": "B",
+    "explanation": "Explanation for why Option B is correct."
+  }
+]' class="w-full rounded-xl border border-slate-300 p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-navy-600"></textarea>
+        </div>
+
+        <p class="text-[11px] text-slate-500">
+          CSV columns supported: <code class="bg-slate-100 px-1 rounded">id,section,question,optionA,optionB,optionC,optionD,answer,explanation</code>.
+          Valid answer values: <code class="bg-slate-100 px-1 rounded">A</code>, <code class="bg-slate-100 px-1 rounded">B</code>, <code class="bg-slate-100 px-1 rounded">C</code>, or <code class="bg-slate-100 px-1 rounded">D</code>.
+        </p>
+        <p id="import-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btn-cancel-import" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Cancel</button>
+        <button id="btn-apply-import" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Load Questions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRM RESET ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 fade-in">
+      <h3 class="font-bold text-slate-900 text-base mb-1.5">Clear all selected answers?</h3>
+      <p class="text-xs text-slate-600 mb-5">This will reset your selected options, review marks, and verified flags for Series C. Your imported questions and account stay saved.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btn-confirm-yes" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Safe Storage Helpers ----------
+    const STORAGE_KEYS = {
+      USERS: 'ts_constable_users_v1',
+      SESSION: 'ts_constable_session_v1',
+      CUSTOM_C: 'ts_constable_series_c_custom_v1',
+      PROGRESS_PREFIX: 'ts_constable_progress_c_',
+    };
+
+    function storageGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function storageSet(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+    function storageRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    // ---------- Sample Demo Questions (Q1–Q10) + Q11–Q200 Placeholders ----------
+    const SAMPLE_QUESTIONS = [
+      {
+        id: 1,
+        section: "Telangana History",
+        question: "In which year was the separate state of Telangana officially formed?",
+        options: ["2012", "2013", "2014", "2015"],
+        answer: "C",
+        explanation: "Telangana officially became the 29th state of India on June 2, 2014, following the Andhra Pradesh Reorganisation Act, 2014."
+      },
+      {
+        id: 2,
+        section: "Indian Polity",
+        question: "Which Article of the Indian Constitution deals with the abolition of untouchability?",
+        options: ["Article 14", "Article 17", "Article 19", "Article 21"],
+        answer: "B",
+        explanation: "Article 17 of the Constitution of India abolishes 'untouchability' and forbids its practice in any form."
+      },
+      {
+        id: 3,
+        section: "Arithmetic",
+        question: "A train running at 72 km/h crosses a pole in 15 seconds. What is the length of the train?",
+        options: ["250 m", "300 m", "320 m", "360 m"],
+        answer: "B",
+        explanation: "Convert speed: 72 km/h × (5/18) = 20 m/s. Length = Speed × Time = 20 × 15 = 300 metres."
+      },
+      {
+        id: 4,
+        section: "General Science",
+        question: "Which vitamin is primarily produced in the human skin upon exposure to sunlight?",
+        options: ["Vitamin A", "Vitamin B12", "Vitamin C", "Vitamin D"],
+        answer: "D",
+        explanation: "Ultraviolet B (UVB) rays from sunlight trigger the synthesis of Vitamin D (cholecalciferol) in the skin."
+      },
+      {
+        id: 5,
+        section: "Reasoning",
+        question: "Find the next number in the series: 3, 6, 12, 24, 48, ?",
+        options: ["72", "84", "96", "108"],
+        answer: "C",
+        explanation: "Each term is multiplied by 2 to get the next term: 48 × 2 = 96."
+      },
+      {
+        id: 6,
+        section: "Telangana Geography",
+        question: "Which is the longest river flowing through Telangana?",
+        options: ["Krishna", "Godavari", "Manjira", "Musi"],
+        answer: "B",
+        explanation: "The Godavari is the longest river flowing through Telangana (and the longest peninsular river in India)."
+      },
+      {
+        id: 7,
+        section: "Arithmetic",
+        question: "If an article bought for ₹400 is sold for ₹460, what is the profit percentage?",
+        options: ["12%", "15%", "18%", "20%"],
+        answer: "B",
+        explanation: "Profit = 460 − 400 = ₹60. Profit % = (60 / 400) × 100 = 15%."
+      },
+      {
+        id: 8,
+        section: "General English",
+        question: "Choose the correct synonym of the word 'BRAVE':",
+        options: ["Timid", "Courageous", "Weak", "Hesitant"],
+        answer: "B",
+        explanation: "'Courageous' means showing courage and not afraid, matching 'brave'. Timid, weak, and hesitant are opposites/unrelated."
+      },
+      {
+        id: 9,
+        section: "Indian History",
+        question: "Who was the first woman Governor of an Indian state?",
+        options: ["Indira Gandhi", "Sucheta Kripalani", "Sarojini Naidu", "Annie Besant"],
+        answer: "C",
+        explanation: "Sarojini Naidu served as the Governor of the United Provinces (now Uttar Pradesh) from 1947 to 1949."
+      },
+      {
+        id: 10,
+        section: "Reasoning",
+        question: "If CAT is coded as 3-1-20, how is DOG coded using the same pattern?",
+        options: ["4-15-7", "4-14-7", "5-15-8", "3-15-7"],
+        answer: "A",
+        explanation: "Each letter is replaced by its alphabetical position: D=4, O=15, G=7 → 4-15-7."
+      }
+    ];
+
+    function buildDefaultQuestions() {
+      const list = SAMPLE_QUESTIONS.map(q => ({ ...q, isPlaceholder: false }));
+      const letters = ["A", "B", "C", "D"];
+      for (let i = 11; i <= 200; i++) {
+        const ans = letters[(i - 1) % 4];
+        list.push({
+          id: i,
+          section: i <= 50 ? "Arithmetic & Reasoning" : i <= 100 ? "General Studies" : i <= 150 ? "Telangana State" : "English & Science",
+          question: `Series C Question ${i} (Placeholder — import your Series C key file to load the real question text).`,
+          options: ["Option A", "Option B", "Option C", "Option D"],
+          answer: ans,
+          explanation: `Placeholder explanation for Question ${i}. Once you upload your Series C paper or import JSON/CSV, the official answer and detailed explanation will appear here.`,
+          isPlaceholder: true
+        });
+      }
+      return list;
+    }
+
+    const LETTERS = ['A', 'B', 'C', 'D'];
+    const MARKS_CORRECT = 1.0;
+    const MARKS_WRONG = 0.2;
+
+    // ---------- App State ----------
+    const state = {
+      authMode: 'signin', // 'signin' | 'signup'
+      currentUser: null,
+      selectedSeries: null,
+      questions: [],
+      isCustomBank: false,
+      currentIndex: 0, // 0..199
+      answers: {}, // { [qId]: 'A' | 'B' | 'C' | 'D' }
+      verified: {}, // { [qId]: true }
+      review: {}, // { [qId]: true }
+      viewMode: 'single', // 'single' | 'list'
+      paletteFilter: 'all',
+      resultFilter: 'all',
+      listPage: 0, // 25 per page
+    };
+
+    // ---------- Toast ----------
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-navy-900 text-white border-navy-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warning: 'bg-amber-500 text-navy-950 border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-500',
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs font-semibold fade-in flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    // ---------- Persistence ----------
+    function loadQuestions() {
+      const custom = storageGet(STORAGE_KEYS.CUSTOM_C, null);
+      if (Array.isArray(custom) && custom.length > 0) {
+        state.questions = custom;
+        state.isCustomBank = true;
+      } else {
+        state.questions = buildDefaultQuestions();
+        state.isCustomBank = false;
+      }
+    }
+
+    function progressKey() {
+      return `${STORAGE_KEYS.PROGRESS_PREFIX}${state.currentUser || 'guest'}`;
+    }
+
+    function saveProgress() {
+      if (!state.currentUser) return;
+      storageSet(progressKey(), {
+        answers: state.answers,
+        verified: state.verified,
+        review: state.review,
+      });
+    }
+
+    function loadProgress() {
+      const saved = storageGet(progressKey(), null);
+      if (saved) {
+        state.answers = saved.answers || {};
+        state.verified = saved.verified || {};
+        state.review = saved.review || {};
+      } else {
+        state.answers = {};
+        state.verified = {};
+        state.review = {};
+      }
+    }
+
+    // ---------- Scoring Helper ----------
+    function computeScore(onlyVerified = false) {
+      let attempted = 0, correct = 0, wrong = 0;
+      for (const q of state.questions) {
+        const picked = state.answers[q.id];
+        if (!picked) continue;
+        if (onlyVerified && !state.verified[q.id]) continue;
+        attempted++;
+        if (picked === q.answer) correct++;
+        else wrong++;
+      }
+      const unattempted = state.questions.length - attempted;
+      const posMarks = correct * MARKS_CORRECT;
+      const negMarks = wrong * MARKS_WRONG;
+      const grandTotal = posMarks - negMarks;
+      const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+      return { total: state.questions.length, attempted, correct, wrong, unattempted, posMarks, negMarks, grandTotal, accuracy };
+    }
+
+    function fmtScore(num) {
+      // Avoid floating point noise like 1.2000000000000002
+      return (Math.round(num * 10) / 10).toFixed(1);
+    }
+
+    // ---------- View Navigation ----------
+    function showView(viewName) {
+      ['auth', 'series', 'checker', 'results'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+      const header = document.getElementById('app-header');
+      header.classList.toggle('hidden', viewName === 'auth');
+
+      document.getElementById('btn-switch-series').classList.toggle('hidden', viewName === 'series' || viewName === 'auth');
+      document.getElementById('btn-open-import').classList.toggle('hidden', viewName === 'auth');
+      const badge = document.getElementById('header-series-badge');
+      if (state.selectedSeries && (viewName === 'checker' || viewName === 'results')) {
+        badge.textContent = `Series ${state.selectedSeries}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (state.currentUser) {
+        document.getElementById('header-username').textContent = state.currentUser;
+      }
+
+      if (viewName === 'series') {
+        document.getElementById('demo-notice-series').classList.toggle('hidden', state.isCustomBank);
+        document.getElementById('series-c-meta').textContent = `${state.questions.length} Questions • +1 / −0.2 marks`;
+      }
+      if (viewName === 'checker') {
+        document.getElementById('demo-banner-checker').classList.toggle('hidden', state.isCustomBank);
+        renderChecker();
+      }
+      if (viewName === 'results') {
+        renderResults();
+      }
+      lucide.createIcons();
+    }
+
+    // ---------- Auth Logic ----------
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('tab-signin').className = isSignup
+        ? 'py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition'
+        : 'py-3.5 text-sm font-semibold border-b-2 border-navy-700 text-navy-900 bg-white transition';
+      document.getElementById('tab-signup').className = isSignup
+        ? 'py-3.5 text-sm font-semibold border-b-2 border-navy-700 text-navy-900 bg-white transition'
+        : 'py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+      document.getElementById('confirm-password-wrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-submit-text').textContent = isSignup ? 'Create Account' : 'Sign In';
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('auth-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    document.getElementById('tab-signin').addEventListener('click', () => setAuthMode('signin'));
+    document.getElementById('tab-signup').addEventListener('click', () => setAuthMode('signup'));
+
+    document.getElementById('toggle-password').addEventListener('click', () => {
+      const input = document.getElementById('auth-password');
+      const isPwd = input.type === 'password';
+      input.type = isPwd ? 'text' : 'password';
+    });
+
+    document.getElementById('auth-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const confirm = document.getElementById('auth-password-confirm').value;
+
+      if (username.length < 3) return showAuthError('Username must be at least 3 characters.');
+      if (password.length < 4) return showAuthError('Password must be at least 4 characters.');
+
+      const users = storageGet(STORAGE_KEYS.USERS, {});
+
+      if (state.authMode === 'signup') {
+        if (password !== confirm) return showAuthError('Passwords do not match.');
+        if (users[username.toLowerCase()]) return showAuthError('Username already exists. Please Sign In.');
+        users[username.toLowerCase()] = { username, password };
+        storageSet(STORAGE_KEYS.USERS, users);
+        state.currentUser = username;
+        storageSet(STORAGE_KEYS.SESSION, username);
+        loadProgress();
+        showToast(`Account created! Welcome, ${username}.`, 'success');
+        showView('series');
+      } else {
+        const record = users[username.toLowerCase()];
+        if (!record) {
+          return showAuthError('No account found with that username. Switch to "Create Account" to register.');
+        }
+        if (record.password !== password) {
+          return showAuthError('Incorrect password. Please try again.');
+        }
+        state.currentUser = record.username;
+        storageSet(STORAGE_KEYS.SESSION, record.username);
+        loadProgress();
+        showToast(`Welcome back, ${record.username}!`, 'success');
+        showView('series');
+      }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      storageRemove(STORAGE_KEYS.SESSION);
+      state.currentUser = null;
+      state.selectedSeries = null;
+      document.getElementById('auth-form').reset();
+      showToast('Signed out successfully.', 'info');
+      showView('auth');
+    });
+
+    // ---------- Series Selector ----------
+    document.querySelectorAll('.series-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const series = btn.dataset.series;
+        if (series !== 'C') {
+          showToast(`Series ${series} is coming soon. Please select Series C for now.`, 'warning');
+          return;
+        }
+        state.selectedSeries = 'C';
+        showView('checker');
+      });
+    });
+
+    document.getElementById('btn-switch-series').addEventListener('click', () => showView('series'));
+
+    // ---------- Checker Rendering ----------
+    function updateTopStats() {
+      const answeredCount = Object.keys(state.answers).length;
+      const verifiedScore = computeScore(true);
+      const totalQ = state.questions.length;
+
+      document.getElementById('stat-answered').textContent = answeredCount;
+      document.getElementById('stat-correct').textContent = verifiedScore.correct;
+      document.getElementById('stat-wrong').textContent = verifiedScore.wrong;
+      document.getElementById('stat-live-score').textContent = fmtScore(verifiedScore.grandTotal);
+
+      const pct = totalQ > 0 ? Math.round((answeredCount / totalQ) * 100) : 0;
+      document.getElementById('palette-progress-pct').textContent = `${pct}%`;
+      document.getElementById('palette-progress-bar').style.width = `${pct}%`;
+    }
+
+    function renderSingleQuestion() {
+      const q = state.questions[state.currentIndex];
+      if (!q) return;
+
+      document.getElementById('q-number').textContent = q.id;
+      document.getElementById('q-section').textContent = q.section || 'General';
+      document.getElementById('q-demo-tag').classList.toggle('hidden', !q.isPlaceholder);
+      document.getElementById('q-text').textContent = q.question;
+
+      const selected = state.answers[q.id];
+      const isVerified = !!state.verified[q.id];
+      const isReview = !!state.review[q.id];
+
+      document.getElementById('mark-review-label').textContent = isReview ? 'Unmark Review' : 'Mark Review';
+
+      const optsContainer = document.getElementById('q-options');
+      optsContainer.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const letter = LETTERS[idx];
+        const isPicked = selected === letter;
+        const isRight = q.answer === letter;
+
+        let cls = 'border-slate-200 bg-white text-slate-800';
+        let badgeCls = 'bg-slate-100 text-slate-700';
+
+        if (isVerified) {
+          if (isRight) {
+            cls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
+            badgeCls = 'bg-emerald-600 text-white';
+          } else if (isPicked && !isRight) {
+            cls = 'border-rose-500 bg-rose-50 text-rose-950';
+            badgeCls = 'bg-rose-600 text-white';
+          }
+        } else if (isPicked) {
+          cls = 'border-navy-700 bg-navy-50 text-navy-950 ring-1 ring-navy-700';
+          badgeCls = 'bg-navy-800 text-white';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `opt-card w-full text-left rounded-xl border-2 p-3.5 sm:p-4 flex items-center gap-3.5 ${cls}`;
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${badgeCls}">${letter}</span>
+          <span class="text-sm sm:text-[15px] font-medium flex-1">${escapeHtml(optText)}</span>
+          ${isVerified && isRight ? '<span class="text-xs font-bold text-emerald-700 shrink-0">✓ Correct</span>' : ''}
+          ${isVerified && isPicked && !isRight ? '<span class="text-xs font-bold text-rose-700 shrink-0">✗ Wrong</span>' : ''}
+        `;
+        btn.addEventListener('click', () => {
+          state.answers[q.id] = letter;
+          // If already verified earlier, keep verification updated immediately
+          saveProgress();
+          renderChecker();
+        });
+        optsContainer.appendChild(btn);
+      });
+
+      // Explanation box
+      const expBox = document.getElementById('q-explanation-box');
+      if (isVerified) {
+        expBox.classList.remove('hidden');
+        const resBadge = document.getElementById('q-result-badge');
+        const marksBadge = document.getElementById('q-marks-badge');
+        if (!selected) {
+          expBox.className = 'mt-5 rounded-xl border border-slate-300 bg-slate-50 p-4 fade-in';
+          resBadge.className = 'text-xs font-bold text-slate-700';
+          resBadge.textContent = 'Unattempted';
+          marksBadge.className = 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+          marksBadge.textContent = '0.0 marks';
+        } else if (selected === q.answer) {
+          expBox.className = 'mt-5 rounded-xl border border-emerald-300 bg-emerald-50 p-4 fade-in';
+          resBadge.className = 'text-xs font-bold text-emerald-800';
+          resBadge.textContent = '✓ Correct Answer!';
+          marksBadge.className = 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white';
+          marksBadge.textContent = '+1.0 mark';
+        } else {
+          expBox.className = 'mt-5 rounded-xl border border-rose-300 bg-rose-50 p-4 fade-in';
+          resBadge.className = 'text-xs font-bold text-rose-800';
+          resBadge.textContent = `✗ Wrong (You selected ${selected})`;
+          marksBadge.className = 'text-xs font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white';
+          marksBadge.textContent = '−0.2 marks';
+        }
+        document.getElementById('q-correct-letter').textContent = `${q.answer} (${q.options[LETTERS.indexOf(q.answer)] || ''})`;
+        document.getElementById('q-explanation-text').textContent = q.explanation || 'No explanation provided.';
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      document.getElementById('btn-prev').disabled = state.currentIndex === 0;
+      document.getElementById('btn-prev').classList.toggle('opacity-50', state.currentIndex === 0);
+      document.getElementById('btn-next').disabled = state.currentIndex === state.questions.length - 1;
+      document.getElementById('btn-next').classList.toggle('opacity-50', state.currentIndex === state.questions.length - 1);
+    }
+
+    function renderPalette() {
+      const grid = document.getElementById('palette-grid');
+      grid.innerHTML = '';
+
+      state.questions.forEach((q, idx) => {
+        const picked = state.answers[q.id];
+        const isVerified = !!state.verified[q.id];
+        const isReview = !!state.review[q.id];
+        const isCurrent = idx === state.currentIndex;
+
+        // Filter check
+        if (state.paletteFilter === 'answered' && !picked) return;
+        if (state.paletteFilter === 'unanswered' && picked) return;
+        if (state.paletteFilter === 'review' && !isReview) return;
+        if (state.paletteFilter === 'correct' && !(isVerified && picked === q.answer)) return;
+        if (state.paletteFilter === 'wrong' && !(isVerified && picked && picked !== q.answer)) return;
+
+        let cls = 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+        if (isVerified && picked === q.answer) {
+          cls = 'bg-emerald-600 text-white border-emerald-700';
+        } else if (isVerified && picked && picked !== q.answer) {
+          cls = 'bg-rose-600 text-white border-rose-700';
+        } else if (isReview) {
+          cls = 'bg-amber-400 text-navy-950 border-amber-500';
+        } else if (picked) {
+          cls = 'bg-blue-600 text-white border-blue-700';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `h-8 rounded-lg border text-[11px] font-bold transition ${cls} ${isCurrent ? 'ring-2 ring-navy-900 ring-offset-1' : ''}`;
+        btn.textContent = q.id;
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          renderChecker();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderListMode() {
+      const container = document.getElementById('list-items-container');
+      const query = document.getElementById('list-search').value.trim().toLowerCase();
+      container.innerHTML = '';
+
+      let items = state.questions;
+      if (query) {
+        items = items.filter(q =>
+          String(q.id).includes(query) ||
+          q.question.toLowerCase().includes(query) ||
+          (q.section || '').toLowerCase().includes(query)
+        );
+        document.getElementById('list-range-label').textContent = `${items.length} matches`;
+      } else {
+        const start = state.listPage * 25;
+        const end = Math.min(start + 25, items.length);
+        items = items.slice(start, end);
+        document.getElementById('list-range-label').textContent = `Q${start + 1} – Q${end}`;
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">No matching questions found.</div>';
+        return;
+      }
+
+      items.forEach(q => {
+        const picked = state.answers[q.id];
+        const isVerified = !!state.verified[q.id];
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl border border-slate-200 p-4 shadow-sm';
+        const optBtns = q.options.map((opt, idx) => {
+          const letter = LETTERS[idx];
+          const isPicked = picked === letter;
+          const isRight = q.answer === letter;
+          let cls = 'border-slate-200 bg-white text-slate-700 hover:border-navy-600';
+          if (isVerified && isRight) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+          else if (isVerified && isPicked && !isRight) cls = 'border-rose-500 bg-rose-50 text-rose-900 font-semibold';
+          else if (isPicked) cls = 'border-navy-700 bg-navy-50 text-navy-900 font-semibold';
+          return `<button type="button" data-qid="${q.id}" data-letter="${letter}" class="list-opt-btn text-left px-3 py-2 rounded-lg border text-xs flex items-center gap-2 ${cls}">
+            <span class="font-bold">${letter}.</span>
+            <span class="truncate">${escapeHtml(opt)}</span>
+          </button>`;
+        }).join('');
+
+        let expHtml = '';
+        if (isVerified) {
+          const status = !picked ? 'Unattempted (0)' : picked === q.answer ? 'Correct (+1.0)' : 'Wrong (−0.2)';
+          const statusCls = !picked ? 'text-slate-600 bg-slate-50 border-slate-200' : picked === q.answer ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-rose-800 bg-rose-50 border-rose-200';
+          expHtml = `<div class="mt-3 p-3 rounded-lg border text-xs ${statusCls}">
+            <strong>${status}</strong> • Answer: <strong>${q.answer}</strong><br/>
+            <span class="text-slate-700 mt-1 block">${escapeHtml(q.explanation || '')}</span>
+          </div>`;
+        }
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3 mb-2.5">
+            <div class="text-sm font-semibold text-slate-900">
+              <span class="inline-block px-2 py-0.5 mr-2 rounded bg-navy-900 text-white text-[11px] font-bold">Q${q.id}</span>
+              ${escapeHtml(q.question)}
+            </div>
+            <button type="button" data-verify-qid="${q.id}" class="list-verify-btn shrink-0 px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-[11px] font-semibold">Verify</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">${optBtns}</div>
+          ${expHtml}
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.list-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qid = Number(btn.dataset.qid);
+          state.answers[qid] = btn.dataset.letter;
+          saveProgress();
+          updateTopStats();
+          renderListMode();
+        });
+      });
+      container.querySelectorAll('.list-verify-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qid = Number(btn.dataset.verifyQid);
+          state.verified[qid] = true;
+          saveProgress();
+          updateTopStats();
+          renderListMode();
+        });
+      });
+    }
+
+    function renderChecker() {
+      updateTopStats();
+      const isSingle = state.viewMode === 'single';
+      document.getElementById('single-mode-wrap').classList.toggle('hidden', !isSingle);
+      document.getElementById('list-mode-wrap').classList.toggle('hidden', isSingle);
+      document.getElementById('mode-single').className = isSingle
+        ? 'px-3 py-1.5 rounded-lg bg-white text-navy-900 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('mode-list').className = !isSingle
+        ? 'px-3 py-1.5 rounded-lg bg-white text-navy-900 shadow-sm transition'
+        : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+
+      if (isSingle) {
+        renderSingleQuestion();
+        renderPalette();
+      } else {
+        renderListMode();
+      }
+    }
+
+    // ---------- Checker Controls ----------
+    document.getElementById('mode-single').addEventListener('click', () => { state.viewMode = 'single'; renderChecker(); });
+    document.getElementById('mode-list').addEventListener('click', () => { state.viewMode = 'list'; renderChecker(); });
+
+    document.getElementById('list-search').addEventListener('input', () => renderListMode());
+    document.getElementById('list-range-prev').addEventListener('click', () => {
+      if (state.listPage > 0) { state.listPage--; renderListMode(); }
+    });
+    document.getElementById('list-range-next').addEventListener('click', () => {
+      const maxPage = Math.ceil(state.questions.length / 25) - 1;
+      if (state.listPage < maxPage) { state.listPage++; renderListMode(); }
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      if (state.currentIndex > 0) { state.currentIndex--; renderChecker(); }
+    });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (state.currentIndex < state.questions.length - 1) { state.currentIndex++; renderChecker(); }
+    });
+    document.getElementById('btn-clear-opt').addEventListener('click', () => {
+      const q = state.questions[state.currentIndex];
+      delete state.answers[q.id];
+      delete state.verified[q.id];
+      saveProgress();
+      renderChecker();
+    });
+    document.getElementById('btn-mark-review').addEventListener('click', () => {
+      const q = state.questions[state.currentIndex];
+      if (state.review[q.id]) delete state.review[q.id];
+      else state.review[q.id] = true;
+      saveProgress();
+      renderChecker();
+    });
+    document.getElementById('btn-check-one').addEventListener('click', () => {
+      const q = state.questions[state.currentIndex];
+      state.verified[q.id] = true;
+      saveProgress();
+      renderChecker();
+    });
+
+    document.querySelectorAll('.pfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.paletteFilter = btn.dataset.pfilter;
+        document.querySelectorAll('.pfilter-btn').forEach(b => {
+          b.className = b === btn
+            ? 'pfilter-btn px-2.5 py-1 rounded-full bg-navy-900 text-white'
+            : 'pfilter-btn px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        renderPalette();
+      });
+    });
+
+    document.getElementById('btn-verify-all').addEventListener('click', () => {
+      state.questions.forEach(q => { state.verified[q.id] = true; });
+      saveProgress();
+      showToast('All 200 answers verified!', 'success');
+      showView('results');
+    });
+
+    // Reset modal
+    document.getElementById('btn-reset-answers').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+      state.answers = {};
+      state.verified = {};
+      state.review = {};
+      state.currentIndex = 0;
+      saveProgress();
+      document.getElementById('confirm-modal').classList.add('hidden');
+      showToast('All answers cleared.', 'info');
+      renderChecker();
+    });
+
+    // ---------- Results View ----------
+    function renderResults() {
+      const s = computeScore(false);
+      document.getElementById('res-grand-total').textContent = fmtScore(s.grandTotal);
+      document.getElementById('res-attempted').textContent = s.attempted;
+      document.getElementById('res-correct').textContent = s.correct;
+      document.getElementById('res-wrong').textContent = s.wrong;
+      document.getElementById('res-unattempted').textContent = s.unattempted;
+      document.getElementById('res-pos-marks').textContent = fmtScore(s.posMarks);
+      document.getElementById('res-neg-marks').textContent = fmtScore(s.negMarks);
+      document.getElementById('res-accuracy').textContent = `${s.accuracy}%`;
+      document.getElementById('res-formula-text').textContent = `(${s.correct} × 1.0) − (${s.wrong} × 0.2) = ${fmtScore(s.posMarks)} − ${fmtScore(s.negMarks)} = ${fmtScore(s.grandTotal)}`;
+
+      const pctC = s.total > 0 ? (s.correct / s.total) * 100 : 0;
+      const pctW = s.total > 0 ? (s.wrong / s.total) * 100 : 0;
+      const pctU = Math.max(0, 100 - pctC - pctW);
+      document.getElementById('bar-correct').style.width = `${pctC}%`;
+      document.getElementById('bar-wrong').style.width = `${pctW}%`;
+      document.getElementById('bar-unattempted').style.width = `${pctU}%`;
+      document.getElementById('bar-correct-lbl').textContent = s.correct;
+      document.getElementById('bar-wrong-lbl').textContent = s.wrong;
+      document.getElementById('bar-unattempted-lbl').textContent = s.unattempted;
+
+      renderReviewList();
+    }
+
+    function renderReviewList() {
+      const list = document.getElementById('results-review-list');
+      list.innerHTML = '';
+
+      const filtered = state.questions.filter(q => {
+        const picked = state.answers[q.id];
+        if (state.resultFilter === 'correct') return picked === q.answer;
+        if (state.resultFilter === 'wrong') return picked && picked !== q.answer;
+        if (state.resultFilter === 'unattempted') return !picked;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">No questions match this filter.</div>';
+        return;
+      }
+
+      filtered.forEach(q => {
+        const picked = state.answers[q.id];
+        const isCorrect = picked === q.answer;
+        const isWrong = picked && picked !== q.answer;
+
+        let badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">Unattempted • 0</span>';
+        if (isCorrect) badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">✓ Correct • +1.0</span>';
+        if (isWrong) badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">✗ Wrong • −0.2</span>';
+
+        const correctText = q.options[LETTERS.indexOf(q.answer)] || '';
+        const pickedText = picked ? (q.options[LETTERS.indexOf(picked)] || '') : '—';
+
+        const row = document.createElement('div');
+        row.className = 'p-4 sm:p-5 hover:bg-slate-50/70 transition';
+        row.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-navy-900 text-white text-xs font-bold">Q${q.id}</span>
+              <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(q.section || '')}</span>
+            </div>
+            ${badgeHtml}
+          </div>
+          <p class="text-sm font-semibold text-slate-900 mb-2">${escapeHtml(q.question)}</p>
+          <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs mb-2">
+            <span class="text-slate-600">Your Answer: <strong class="${isCorrect ? 'text-emerald-700' : isWrong ? 'text-rose-700' : 'text-slate-500'}">${picked ? `${picked} (${escapeHtml(pickedText)})` : 'Not Attempted'}</strong></span>
+            <span class="text-slate-600">Correct Answer: <strong class="text-emerald-700">${q.answer} (${escapeHtml(correctText)})</strong></span>
+          </div>
+          <div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700 leading-relaxed">
+            <span class="font-semibold text-slate-900">Explanation:</span> ${escapeHtml(q.explanation || 'No explanation provided.')}
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll('.rfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.resultFilter = btn.dataset.rfilter;
+        document.querySelectorAll('.rfilter-btn').forEach(b => {
+          b.className = b === btn
+            ? 'rfilter-btn px-3 py-1.5 rounded-full bg-navy-900 text-white'
+            : 'rfilter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        renderReviewList();
+      });
+    });
+
+    document.getElementById('btn-back-checker').addEventListener('click', () => showView('checker'));
+    document.getElementById('btn-retake').addEventListener('click', () => {
+      state.answers = {};
+      state.verified = {};
+      state.review = {};
+      state.currentIndex = 0;
+      saveProgress();
+      showToast('Started fresh!', 'info');
+      showView('checker');
+    });
+
+    // ---------- Import Modal ----------
+    function openImportModal() {
+      document.getElementById('import-error').classList.add('hidden');
+      document.getElementById('import-modal').classList.remove('hidden');
+    }
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.add('hidden');
+    }
+    document.getElementById('btn-open-import').addEventListener('click', openImportModal);
+    document.getElementById('btn-close-import').addEventListener('click', closeImportModal);
+    document.getElementById('btn-cancel-import').addEventListener('click', closeImportModal);
+
+    document.getElementById('btn-restore-demo').addEventListener('click', () => {
+      storageRemove(STORAGE_KEYS.CUSTOM_C);
+      loadQuestions();
+      closeImportModal();
+      showToast('Restored default demo questions (200 slots).', 'info');
+      if (state.selectedSeries === 'C') renderChecker();
+      else showView('series');
+    });
+
+    document.getElementById('btn-download-template').addEventListener('click', () => {
+      const csv = 'id,section,question,optionA,optionB,optionC,optionD,answer,explanation\n1,General Studies,"Sample question text?",Option 1,Option 2,Option 3,Option 4,B,"Explanation for why B is correct."\n';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ts_constable_series_c_template.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Template CSV downloaded.', 'success');
+    });
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], val = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { val += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(val); val = ''; }
+        else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(val);
+          if (row.some(c => c.trim() !== '')) rows.push(row);
+          row = []; val = '';
+        } else { val += ch; }
+      }
+      if (val !== '' || row.length > 0) {
+        row.push(val);
+        if (row.some(c => c.trim() !== '')) rows.push(row);
+      }
+      if (rows.length < 2) throw new Error('CSV needs a header row and at least one question row.');
+      const headers = rows[0].map(h => h.trim().toLowerCase());
+      const getIdx = (name) => headers.indexOf(name);
+      return rows.slice(1).map((r, idx) => {
+        const ans = (r[getIdx('answer')] || 'A').trim().toUpperCase();
+        return {
+          id: Number(r[getIdx('id')]) || (idx + 1),
+          section: (r[getIdx('section')] || 'General').trim(),
+          question: (r[getIdx('question')] || `Question ${idx + 1}`).trim(),
+          options: [
+            (r[getIdx('optiona')] || 'Option A').trim(),
+            (r[getIdx('optionb')] || 'Option B').trim(),
+            (r[getIdx('optionc')] || 'Option C').trim(),
+            (r[getIdx('optiond')] || 'Option D').trim(),
+          ],
+          answer: LETTERS.includes(ans) ? ans : 'A',
+          explanation: (r[getIdx('explanation')] || '').trim(),
+          isPlaceholder: false
+        };
+      });
+    }
+
+    function applyParsedQuestions(arr) {
+      if (!Array.isArray(arr) || arr.length === 0) throw new Error('No valid questions found.');
+      const normalized = arr.slice(0, 200).map((q, idx) => {
+        const ans = String(q.answer || 'A').trim().toUpperCase();
+        if (!LETTERS.includes(ans)) throw new Error(`Question ${q.id || idx + 1} has invalid answer "${ans}". Use A, B, C, or D.`);
+        return {
+          id: Number(q.id) || (idx + 1),
+          section: q.section || 'General',
+          question: q.question || `Question ${idx + 1}`,
+          options: Array.isArray(q.options) && q.options.length === 4 ? q.options : ['Option A', 'Option B', 'Option C', 'Option D'],
+          answer: ans,
+          explanation: q.explanation || '',
+          isPlaceholder: false
+        };
+      });
+      storageSet(STORAGE_KEYS.CUSTOM_C, normalized);
+      state.questions = normalized;
+      state.isCustomBank = true;
+      state.currentIndex = 0;
+      state.answers = {};
+      state.verified = {};
+      state.review = {};
+      saveProgress();
+      closeImportModal();
+      showToast(`Loaded ${normalized.length} questions into Series C!`, 'success');
+      if (state.selectedSeries === 'C') showView('checker');
+      else showView('series');
+    }
+
+    document.getElementById('import-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const errEl = document.getElementById('import-error');
+      errEl.classList.add('hidden');
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '');
+          const data = file.name.toLowerCase().endsWith('.csv') ? parseCSV(text) : JSON.parse(text);
+          applyParsedQuestions(data);
+        } catch (err) {
+          errEl.textContent = `Import error: ${err.message}`;
+          errEl.classList.remove('hidden');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-apply-import').addEventListener('click', () => {
+      const raw = document.getElementById('import-textarea').value.trim();
+      const errEl = document.getElementById('import-error');
+      errEl.classList.add('hidden');
+      if (!raw) {
+        errEl.textContent = 'Please paste JSON data or choose a file.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        applyParsedQuestions(data);
+      } catch (err) {
+        errEl.textContent = `Invalid JSON: ${err.message}`;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    // ---------- Utility ----------
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ---------- Init ----------
+    function init() {
+      loadQuestions();
+      const sessionUser = storageGet(STORAGE_KEYS.SESSION, null);
+      if (sessionUser) {
+        state.currentUser = sessionUser;
+        loadProgress();
+        showView('series');
+      } else {
+        showView('auth');
+      }
+      lucide.createIcons();
+    }
+
+    init();
+  </script>
+</body>
+</html>
